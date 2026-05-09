@@ -1,0 +1,31 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual Environment
+.venv/
+env/
+venv/
+ENV/
+
+# Secrets and Local Config
+.env
+
+# Database
+db.sqlite3
+
+# Large Data Files
+fuel-prices-for-be-assessment.csv
+
+# Static/Media
+static/
+media/
+
+# IDEs
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db

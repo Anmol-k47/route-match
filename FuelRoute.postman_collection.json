@@ -1,0 +1,179 @@
+{
+  "info": {
+    "name": "Fuel Route Planner API",
+    "_postman_id": "fuel-route-planner-v1",
+    "description": "Demo collection for the Fuel Route Planner API.\nBase URL: http://127.0.0.1:8000",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000" },
+    { "key": "route_id",  "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1 — Plan Route (NYC → LA)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const data = pm.response.json();",
+              "pm.collectionVariables.set('route_id', data.route_id);",
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Has fuel stops', () => pm.expect(data.fuel_stops.length).to.be.above(0));",
+              "pm.test('Has map URL',   () => pm.expect(data.map_url).to.include('/map/'));",
+              "pm.test('Not cached',   () => pm.expect(data.cached).to.be.false);",
+              "console.log('Route ID:', data.route_id);",
+              "console.log('Total cost: $' + data.total_fuel_cost_usd);",
+              "console.log('Stops:', data.fuel_stops_count);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"New York, NY\",\n  \"end\": \"Los Angeles, CA\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/route/"
+      }
+    },
+    {
+      "name": "2 — Same Route (cache hit)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const data = pm.response.json();",
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('IS cached',   () => pm.expect(data.cached).to.be.true);",
+              "pm.test('Response under 50ms', () => pm.expect(pm.response.responseTime).to.be.below(50));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"New York, NY\",\n  \"end\": \"Los Angeles, CA\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/route/"
+      }
+    },
+    {
+      "name": "3 — View Map (HTML)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200',     () => pm.response.to.have.status(200));",
+              "pm.test('Is HTML',        () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html'));",
+              "pm.test('Contains map',   () => pm.expect(pm.response.text()).to.include('leaflet'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/route/{{route_id}}/map/"
+      }
+    },
+    {
+      "name": "4 — Plan Route (Chicago → Denver)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"Chicago, IL\",\n  \"end\": \"Denver, CO\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/route/"
+      }
+    },
+    {
+      "name": "5 — Plan Route (Miami → Seattle)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"Miami, FL\",\n  \"end\": \"Seattle, WA\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/route/"
+      }
+    },
+    {
+      "name": "6 — Error: Same start and end",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"New York, NY\",\n  \"end\": \"New York, NY\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/route/"
+      }
+    },
+    {
+      "name": "7 — Error: Bad location",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 422', () => pm.response.to.have.status(422));",
+              "pm.test('Error field', () => pm.expect(pm.response.json().error).to.equal('location_not_found'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"Narnia\",\n  \"end\": \"Los Angeles, CA\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/route/"
+      }
+    },
+    {
+      "name": "8 — Error: Missing fields",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"New York, NY\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/route/"
+      }
+    }
+  ]
+}
